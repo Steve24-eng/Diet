@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Diet Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Digital Diet & Mental Health</h1>
+            <p class="subtitle">Analyze your digital habits and predict your well-being</p>
+            <div style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+                Welcome, <strong>{{ username }}</strong> | <a href="{{ url_for('logout') }}"
+                    style="color: var(--primary); text-decoration: none;">Logout</a>
+            </div>
+        </header>
+
+        <main class="card">
+            <form method="post" class="prediction-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="screen">Screen Time <span class="unit">(hours)</span></label>
+                        <input type="number" step="0.1" name="screen" id="screen" placeholder="e.g. 5.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="social">Social Media <span class="unit">(hours)</span></label>
+                        <input type="number" step="0.1" name="social" id="social" placeholder="e.g. 2.0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gaming">Gaming <span class="unit">(hours)</span></label>
+                        <input type="number" step="0.1" name="gaming" id="gaming" placeholder="e.g. 1.0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sleep">Sleep Hours <span class="unit">(hours)</span></label>
+                        <input type="number" step="0.1" name="sleep" id="sleep" placeholder="e.g. 7.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sleep_quality">Sleep Quality <span class="unit">(1-10)</span></label>
+                        <input type="number" min="1" max="10" name="sleep_quality" id="sleep_quality"
+                            placeholder="e.g. 8" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity">Physical Activity <span class="unit">(mins)</span></label>
+                        <input type="number" name="activity" id="activity" placeholder="e.g. 45" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="caffeine">Caffeine Intake <span class="unit">(mg)</span></label>
+                        <input type="number" name="caffeine" id="caffeine" placeholder="e.g. 150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="mindfulness">Mindfulness <span class="unit">(mins)</span></label>
+                        <input type="number" name="mindfulness" id="mindfulness" placeholder="e.g. 15" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Predict Score</button>
+                </div>
+            </form>
+
+            {% if prediction %}
+            <div class="result-section">
+                <h3>Predicted Mental Health Score</h3>
+                <div class="score-display">
+                    {{ prediction }}
+                    <span class="badge {% if risk_class == 1 %}badge-risk{% else %}badge-safe{% endif %}">
+                        {{ risk_label }}
+                    </span>
+                </div>
+
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <span class="level-badge {{ level_class }}">{{ level }}</span>
+                </div>
+
+                <div class="action-plan"
+                    style="background: var(--bg-color); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <h3 style="margin-top: 0;">⚡ Smart Action Plan</h3>
+                    <ul style="text-align: left; margin-bottom: 0;">
+                        {% for rec in recommendations %}
+                        <li style="margin-bottom: 0.5rem; color: var(--text-color);">{{ rec }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Live Monitor Widget -->
+            {% if live_activity %}
+            <div class="live-monitor-card {{ 'live-good' if live_activity.score > 40 else 'live-bad' }}">
+                <div class="live-monitor-content">
+                    <h3>🔴 Live Analysis</h3>
+                    <h1>{{ live_activity.activity_name }}</h1>
+                    <p>"{{ live_activity.reason }}"</p>
+                </div>
+                <div style="text-align: right;">
+                    <div class="score-circle">
+                        <span class="score-val">{{ live_activity.score }}</span>
+                        <span class="score-label">Score</span>
+                    </div>
+                    <p style="margin-top: 8px; font-size: 0.8rem; color: #aaa;">Updated: <span id="live-timestamp">{{
+                            live_activity.timestamp.strftime('%H:%M') }}</span></p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Live Wellness Prediction Card -->
+            {% if live_prediction_val %}
+            <div class="card"
+                style="margin-bottom: 2rem; border: 2px solid var(--accent); position: relative; overflow: hidden;">
+                <div
+                    style="position: absolute; top: 0; right: 0; background: var(--accent); color: white; padding: 4px 12px; font-size: 0.7rem; font-weight: bold; border-bottom-left-radius: 12px;">
+                    AUTOMATED ESTIMATE</div>
+                <h3 style="color: var(--text-muted); font-weight: 500; margin-bottom: 0.5rem;">Live Digital Wellness
+                    Score</h3>
+                <div class="score-display" style="margin-bottom: 1rem;">
+                    <span id="live-score-val">{{ live_prediction_val }}</span>
+                    <span id="live-risk-badge"
+                        class="badge {% if live_risk_label == 'High Risk' %}badge-risk{% else %}badge-safe{% endif %}">
+                        {{ live_risk_label }}
+                    </span>
+                </div>
+                <div style="text-align: center;">
+                    <span id="live-level-badge" class="level-badge level-master" style="background: var(--accent);">{{
+                        live_level }}</span>
+                </div>
+                <p id="live-stats-text" style="margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted);">
+                    *Calculated automatically based on today's <span id="current-screen-hours"
+                        style="color: var(--primary);">{{ (pie_data|sum / 360)|round(1) }}h</span> live screen usage and
+                    your manual 24h baseline.
+                </p>
+            </div>
+            {% endif %}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
+                <div class="chart-container">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Habit Analysis</h3>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="radarChart"></canvas>
+                        <div id="radarFallback"
+                            style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-muted);">
+                            No data available
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Progress Tracker</h3>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="lineChart"></canvas>
+                        <div id="lineFallback"
+                            style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-muted);">
+                            No history yet
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Today's Focus</h3>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="pieChart"></canvas>
+                        <div id="pieFallback"
+                            style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-muted);">
+                            No activity logs today
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat UI -->
+            <button class="chat-widget-toggle" onclick="toggleChat()">
+                💬
+            </button>
+            <div class="chat-window" id="chatWindow">
+                <div class="chat-header">
+                    <h3>Digital Coach 🤖</h3>
+                    <button class="close-chat" onclick="toggleChat()">x</button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai">
+                        Hi {{ username }}! I noticed you've been doing well. How can I help you optimize your digital
+                        diet today?
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Ask for advice..."
+                        onkeypress="handleKeyPress(event)">
+                    <button class="chat-send-btn" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+
+            <!-- Hidden Data Container to prevent JS Lint Errors -->
+            <script id="chart-data" type="application/json">
+                {
+                    "userData": {{ user_data | tojson | default('{}') }},
+                    "idealData": {{ ideal_data | tojson | default('{}') }},
+                    "chartDates": {{ chart_dates | tojson | default('[]') }},
+                    "chartScores": {{ chart_scores | tojson | default('[]') }},
+                    "pieLabels": {{ pie_labels | tojson | default('[]') }},
+                    "pieData": {{ pie_data | tojson | default('[]') }}
+                }
+            </script>
+
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script>
+                // Chat Widget Logic
+                function toggleChat() {
+                    const chatWindow = document.getElementById('chatWindow');
+                    chatWindow.classList.toggle('open');
+                }
+
+                function handleKeyPress(e) {
+                    if (e.key === 'Enter') sendMessage();
+                }
+
+                async function sendMessage() {
+                    const input = document.getElementById('chatInput');
+                    const message = input.value.trim();
+                    const messagesContainer = document.getElementById('chatMessages');
+
+                    if (!message) return;
+
+                    // 1. Add User Message
+                    appendMessage(message, 'user');
+                    input.value = '';
+
+                    // 2. Add Loading State
+                    const loadingId = 'loading-' + Date.now();
+                    appendMessage('Thinking...', 'ai', loadingId);
+
+                    try {
+                        const response = await fetch('/chat', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: message })
+                        });
+                        const data = await response.json();
+
+                        // Remove loading
+                        document.getElementById(loadingId).remove();
+
+                        // 3. Add AI Message
+                        appendMessage(data.response, 'ai');
+
+                    } catch (error) {
+                        document.getElementById(loadingId).remove();
+                        appendMessage("Sorry, I couldn't connect to the coach.", 'ai');
+                    }
+                }
+
+                function appendMessage(text, sender, id = null) {
+                    const messagesContainer = document.getElementById('chatMessages');
+                    const msgDiv = document.createElement('div');
+                    msgDiv.classList.add('message', sender);
+                    msgDiv.textContent = text;
+                    if (id) msgDiv.id = id;
+                    messagesContainer.appendChild(msgDiv);
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                }
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    // Safe Data Retrieval via hidden script tag (prevents IDE lint errors)
+                    let data = {};
+                    try {
+                        const rawData = document.getElementById('chart-data').textContent;
+                        data = JSON.parse(rawData);
+                    } catch (e) {
+                        console.error("Error parsing chart data", e);
+                    }
+
+                    const userData = data.userData || {};
+                    const idealData = data.idealData || {};
+                    const chartDates = data.chartDates || [];
+                    const chartScores = data.chartScores || [];
+
+                    // --- Radar Chart ---
+                    const radarCanvas = document.getElementById('radarChart');
+                    const radarFallback = document.getElementById('radarFallback');
+
+                    if (Object.keys(userData).length > 0 && Object.keys(idealData).length > 0) {
+                        const radarCtx = radarCanvas.getContext('2d');
+                        new Chart(radarCtx, {
+                            type: 'radar',
+                            data: {
+                                labels: ['Screen Time', 'Social', 'Gaming', 'Sleep', 'Activity', 'Mindfulness'],
+                                datasets: [{
+                                    label: 'Your Habits',
+                                    data: [
+                                        userData.screen,
+                                        userData.social,
+                                        userData.gaming,
+                                        userData.sleep,
+                                        userData.activity / 10,
+                                        userData.mindfulness
+                                    ],
+                                    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                                    borderColor: '#38bdf8',
+                                    pointBackgroundColor: '#38bdf8'
+                                }, {
+                                    label: 'Healthy Goal',
+                                    data: [4, 2, 1, 8, 6, 20],
+                                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                                    borderColor: '#10b981',
+                                    pointBackgroundColor: '#10b981'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    r: {
+                                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                        pointLabels: { color: '#94a3b8' },
+                                        ticks: { display: false, backdropColor: 'transparent' }
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        radarFallback.style.display = 'block';
+                    }
+
+                    // --- Line Chart (Progress) ---
+                    const lineCanvas = document.getElementById('lineChart');
+                    const lineFallback = document.getElementById('lineFallback');
+
+                    if (chartScores.length > 0) {
+                        const lineCtx = lineCanvas.getContext('2d');
+                        new Chart(lineCtx, {
+                            type: 'line',
+                            data: {
+                                labels: chartDates,
+                                datasets: [{
+                                    label: 'Mental Health Score',
+                                    data: chartScores,
+                                    borderColor: '#f472b6',
+                                    backgroundColor: 'rgba(244, 114, 182, 0.1)',
+                                    tension: 0.4,
+                                    fill: true
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        max: 100,
+                                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                        ticks: { color: '#94a3b8' }
+                                    },
+                                    x: {
+                                        grid: { display: false },
+                                        ticks: { color: '#94a3b8' }
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        lineFallback.style.display = 'block';
+                    }
+
+                    // --- Pie Chart (Daily Focus) ---
+                    const pieCanvas = document.getElementById('pieChart');
+                    if (pieCanvas && data.pieData && data.pieData.length > 0) {
+                        new Chart(pieCanvas, {
+                            type: 'doughnut',
+                            data: {
+                                labels: data.pieLabels,
+                                datasets: [{
+                                    data: data.pieData,
+                                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+                                    borderWidth: 0
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom' }
+                                }
+                            }
+                        });
+                    } else if (document.getElementById('pieFallback')) {
+                        document.getElementById('pieFallback').style.display = 'block';
+                    }
+                });
+            </script>
+
+            {% if history %}
+            <div class="result-section" style="margin-top: 3rem;">
+                <h3>Recent History</h3>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                        <thead>
+                            <tr style="background: var(--bg-color);">
+                                <th
+                                    style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border-color);">
+                                    Date</th>
+                                <th
+                                    style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border-color);">
+                                    Score</th>
+                                <th
+                                    style="padding: 1rem; text-align: left; border-bottom: 2px solid var(--border-color);">
+                                    Screen Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in history %}
+                            <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 1rem;">{{ entry.date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td style="padding: 1rem; font-weight: bold; color: var(--primary);">{{ entry.score }}
+                                </td>
+                                <td style="padding: 1rem;">{{ entry.screen_time }}h</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+            <!-- Web Alert Toast -->
+            <div id="webAlert" class="web-alert-toast">
+                <div class="web-alert-icon" id="alertIcon">⚠️</div>
+                <div class="web-alert-content">
+                    <h4 id="alertTitle">Distraction Alert</h4>
+                    <p id="alertMessage">You are browsing social media.</p>
+                </div>
+            </div>
+
+            <script>
+                // --- Live Polling for Alerts ---
+                let lastTimestamp = "";
+
+                async function checkLiveStatus() {
+                    try {
+                        const response = await fetch('/api/latest-activity');
+                        const data = await response.json();
+
+                        if (data.activity && data.timestamp !== lastTimestamp) {
+                            lastTimestamp = data.timestamp;
+
+                            // 1. Update Live Wellness Card
+                            if (data.live_prediction) {
+                                document.getElementById('live-score-val').innerText = data.live_prediction;
+                                const riskBadge = document.getElementById('live-risk-badge');
+                                riskBadge.innerText = data.live_risk;
+                                riskBadge.className = `badge ${data.live_risk === 'High Risk' ? 'badge-risk' : 'badge-safe'}`;
+                                document.getElementById('current-screen-hours').innerText = data.total_screen + 'h';
+                            }
+
+                            // 2. Trigger Alert if Low Score
+                            if (data.score < 40) {
+                                showAlert(data.activity, data.reason);
+                            }
+                            // 3. Trigger Alert if Overtime (> 30 mins)
+                            else if (data.duration > 30) {
+                                showAlert(data.activity, `Overtime: ${data.duration} mins! Take a break.`);
+                            }
+                        }
+                    } catch (e) {
+                        console.error("Polling error", e);
+                    }
+                }
+
+                function showAlert(activity, reason) {
+                    const alertBox = document.getElementById('webAlert');
+                    document.getElementById('alertTitle').textContent = "⚠️ Distraction Detected!";
+                    document.getElementById('alertMessage').textContent = `Activity: ${activity} (${reason})`;
+
+                    alertBox.classList.add('show', 'bad');
+
+                    // Hide after 5 seconds
+                    setTimeout(() => {
+                        alertBox.classList.remove('show');
+                    }, 5000);
+                }
+
+                // Poll every 5 seconds
+                setInterval(checkLiveStatus, 5000);
+            </script>
+
+            <!-- DEBUG: Manual Trigger -->
+            <button onclick="showAlert('TEST_ACTIVITY', 'Testing UI')"
+                style="position: fixed; bottom: 10px; left: 10px; opacity: 0.5;">
+                Test Alert
+            </button>
+        </main>
+    </div>
+</body>
+
+</html>

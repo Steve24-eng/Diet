@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Digital Diet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body style="flex-direction: column;">
+    <div class="container" style="max-width: 400px;">
+        <header class="header">
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Login to your account</p>
+        </header>
+
+        <main class="card">
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            {% for message in messages %}
+            <div style="color: #ef4444; margin-bottom: 1rem; text-align: center;">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="post">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label for="username">Username</label>
+                    <input type="text" name="username" id="username" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" style="width: 100%;">Login</button>
+                </div>
+            </form>
+
+            <p style="text-align: center; margin-top: 1.5rem; color: var(--text-muted);">
+                Don't have an account? <a href="{{ url_for('register') }}" style="color: var(--primary);">Register</a>
+            </p>
+        </main>
+    </div>
+</body>
+
+</html>
